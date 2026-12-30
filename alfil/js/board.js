@@ -1,12 +1,12 @@
 /* The board: tap, drag or arrow keys. Draws pieces, marks and arrows; knows no rules of its own. */
 (function (root) {
 'use strict';
-const { sqName, from, to, LET } = root.Engine, NAME = root.Coach.NAME;
+const { sqName, from, to, LET } = root.Engine;
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 class Board {
   constructor(el, onMove) {
     this.el = el; this.onMove = onMove; this.s = { legal: [] }; this.sel = null; this.pcs = []; this.cur = 4;
-    el.className = 'board'; el.innerHTML = '<div class="sqs" role="grid" aria-label="Chess board"></div><svg class="under" viewBox="0 0 8 8" aria-hidden="true"></svg><div class="pcs" aria-hidden="true"></div><svg class="over" viewBox="0 0 8 8" aria-hidden="true"></svg>';
+    el.className = 'board'; el.dir = 'ltr'; el.innerHTML = '<div class="sqs" role="grid" aria-label="' + root.Coach.words.board + '"></div><svg class="under" viewBox="0 0 8 8" aria-hidden="true"></svg><div class="pcs" aria-hidden="true"></div><svg class="over" viewBox="0 0 8 8" aria-hidden="true"></svg>';
     [this.sqs, this.under, this.box, this.over] = el.children;
     for (let r = 0; r < 8; r++) {
       const row = document.createElement('div'); row.setAttribute('role', 'row'); this.sqs.append(row);
@@ -55,7 +55,7 @@ class Board {
       const x = i & 7, r = i >> 3; c.dataset.f = r === 7 ? sqName(q)[0] : ''; c.dataset.r = x === 0 ? sqName(q)[1] : '';
       c.classList.toggle('last', (S.last || []).includes(q)); c.classList.toggle('sel', q === this.sel || (S.good || []).includes(q));
       c.classList.toggle('dot', tg.includes(q) && !p); c.classList.toggle('cap', tg.includes(q) && !!p); c.classList.toggle('own', movers.has(q));
-      c.setAttribute('aria-label', `${sqName(q)}${p ? `, ${p >> 3 ? 'black' : 'white'} ${NAME[p & 7]}` : ''}${q === this.sel ? ', selected' : tg.includes(q) ? ', can move here' : ''}${(S.stars || []).includes(q) ? ', star' : ''}${(S.sq || []).includes(q) ? ', marked' : ''}`);
+      c.setAttribute('aria-label', root.Coach.words.cell(sqName(q), p, { sel: q === this.sel, can: tg.includes(q), star: (S.stars || []).includes(q), bad: (S.sq || []).includes(q) }));
     });
     let u = '', o = '';
     for (const q of S.stars || []) { const [x, y] = this.xy(q); u += `<g class="star" transform="translate(${x + .14} ${y + .14}) scale(.03)"><path d="M12 3.300l2.700 5.500 6 .9-4.300 4.200 1 6-5.400-2.800-5.400 2.800 1-6L3.300 9.700l6-.9z"/></g>`; }

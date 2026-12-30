@@ -2,8 +2,9 @@
 (function (root) {
 'use strict';
 const KEY = 'alfil.v1', DAY = 864e5;
-const fresh = () => ({ v: 1, coach: 'fil', voice: false, sound: true, talk: 'all', theme: 'system', ready: false, level: 1, plan: 'free', trialEnds: 0, trialUsed: false, used: 0, game: null, games: [], mistakes: [], lessons: {}, fixed: 0, ask: {} });
-let S = fresh();
+const fresh = () => ({ v: 1, coach: 'fil', voice: false, sound: true, talk: 'all', theme: 'system', ready: false, level: 1, plan: 'free', trialEnds: 0, trialUsed: false, used: 0, game: null, games: [], mistakes: [], lessons: {}, fixed: 0, ask: {}, lang: 'en' });
+const native = () => /^(he|iw)\b/i.test(root.navigator && navigator.language || '') ? 'he' : 'en'; /* first visit follows the phone */
+let S = { ...fresh(), lang: native() };
 const load = t => { const d = JSON.parse(t); if (!d || d.v !== 1 || !Array.isArray(d.games) || !Array.isArray(d.mistakes) || typeof d.lessons !== 'object') throw Error('Not an Alfil backup'); return { ...fresh(), ...d }; };
 try { const t = localStorage.getItem(KEY); if (t) S = load(t); } catch (e) { /* start fresh */ }
 const Store = {
@@ -19,7 +20,7 @@ const Store = {
   missed(m) { m.box = 0; m.due = Date.now(); Store.save(); },
   pack: () => btoa(unescape(encodeURIComponent(JSON.stringify(S)))),
   unpack(t) { S = load(decodeURIComponent(escape(atob(t.replace(/\s/g, ''))))); Store.save(); },
-  reset() { S = fresh(); Store.save(); }
+  reset() { S = { ...fresh(), lang: S.lang }; Store.save(); }
 };
 root.Store = Store;
 })(self);

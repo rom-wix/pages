@@ -1,4 +1,5 @@
 /* node tests/check.js : rules, openings, lessons and coach text. No dependencies. */
+const fs = require('fs'), He = require('../js/he.js');
 const E = require('../js/engine.js'), B = require('../js/book.js'), { LESSONS } = require('../js/lessons.js'), C = require('../js/coach.js');
 let bad = 0, n = 0; const ok = (c, m) => { n++; if (!c) { bad++; console.log('FAIL', m); } };
 const perft = (p, d) => { let t = 0; for (const m of p.legal()) { if (d === 1) { t++; continue; } p.make(m); t += perft(p, d - 1); p.undo(); } return t; };
@@ -25,4 +26,24 @@ for (const l of LESSONS) l.steps.forEach((s, i) => {
       const g = E.analyse({ fen: s.fen, time: 150, only: [E.uci(m[1])] }).lines[0]; ok(C.grade(a, g) !== 'mistake' || ['castle', 'king'].includes(l.id), `${at} ${o} scores ${g.score}, best ${a.move} ${a.score}`); }
   }
 });
+/* Hebrew: every sentence on screen, opening, level and lesson step has a translation, and the coach never falls back to English */
+const src = fs.readFileSync(__dirname + '/../js/app.js', 'utf8'), latin = s => String(s).replace(/<[^>]+>/g, '').replace(/\{\d\}/g, '').replace(/O-O(-O)?|\b[KQRBN]?[a-h]?[1-8]?x?[a-h][1-8](=[QRBN])?[+#]?|\b[a-h]\b|PGN|\bEN\b/g, '').match(/[A-Za-z]{2,}/);
+const has = (k, at) => { ok(He.ui[k], `${at}: no Hebrew for "${k}"`); if (He.ui[k]) { ok(!latin(He.ui[k]), `English left in "${He.ui[k]}"`); ok((k.match(/\{\d\}/g) || []).sort().join() === (He.ui[k].match(/\{\d\}/g) || []).sort().join(), `parts differ in "${k}"`); } };
+/* sentences in app.js: anything quoted that is not code; a new one without Hebrew shows up here */
+const quoted = [...src.matchAll(/'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"/g)].map(m => m[1] || m[2] || '').filter(q => /^[A-Z{][^<>=$`]*$/.test(q) && /[a-z]{2}/.test(q) && !/^(Escape|Tab|Enter|Event|Site|Date|Round|Result|You|English|Alfil game|AudioContext)$/.test(q));
+for (const q of new Set(quoted)) has(q, 'app.js');
+for (const l of E.LEVELS) { has(l.name, 'level'); has(l.note, 'level'); }
+for (const l of B.LINES) has(l.n, 'opening'); for (const c of B.CHOICES) has(c.name, 'opening choice');
+for (const l of LESSONS) {
+  const h = He.lessons[l.id]; has(l.ch, 'chapter'); ok(h && h.length === l.steps.length + 2, `${l.id}: Hebrew steps`); if (!h) continue;
+  l.steps.forEach((s, i) => { const x = h[i + 2]; if (s.t === 'line') ok(Object.keys(x).join() === Object.keys(s.notes).join(), `${l.id}: Hebrew notes`); else ok(x[0] && !!x[1] === !!s.done, `${l.id} step ${i + 1}: Hebrew`); });
+  for (const t of h.flatMap(x => typeof x === 'object' ? Object.values(x) : x)) ok(!latin(t), `${l.id}: English left in "${t}"`);
+}
+const same = (a, b, at) => { for (const k of Object.keys(a)) { ok(k in b && typeof a[k] === typeof b[k], `words ${at}${k}`); if (a[k] && typeof a[k] === 'object' && !Array.isArray(a[k])) same(a[k], b[k], at + k + '.'); } };
+const W = require('../js/words.js'); same(W.en, W.he, ''); C.use('he');
+for (let g = 0; g < 3; g++) { const p = new E.Pos(); let r = g * 7 + 3; for (let i = 0; i < 60 && !p.result(); i++) {
+  const ms = p.legal(); r = (r * 1103515245 + 12345) & 0x7fffffff; const m = ms[r % ms.length], a = E.analyse({ fen: p.fen(), time: 15, min: 2 }).lines[0], z = E.analyse({ fen: p.fen(), time: 15, min: 2, only: [E.uci(m)] }).lines[0];
+  const said = [C.whyBad(p, m, a, z).text, C.hint(p, a, 1).text, C.hint(p, a, 2).text, C.mine('fil', p, m).text, C.praise('roc', 'slip', p, m, a).text];
+  for (const t of said) ok(!latin(t) && !/undefined|NaN/.test(t), 'Hebrew coach: ' + t); ok(!/[A-Z]/.test(C.spoken(said[0])), 'spoken: ' + C.spoken(said[0])); p.make(m); } }
+C.use('en');
 console.log(`${n - bad} of ${n} checks passed`); process.exit(bad ? 1 : 0);

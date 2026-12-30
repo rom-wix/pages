@@ -65,3 +65,4 @@
 .brow path { transform-box: fill-box; transform-origin: center; }
 .worry .brow path:first-child { transform: rotate(-12deg); }
 .worry .brow path:last-child { transform: rotate(12deg); }
+:root:lang(he) { --body: "Frank Ruhl Libre", "David", "Times New Roman", serif; --display: var(--body); }
