@@ -5,7 +5,7 @@ const E = Engine, C = Coach, { Pos, uci, from, to, promo, sqOf } = E, LET = E.LE
 const app = document.getElementById('app'), sheet = document.getElementById('sheet'), live = document.getElementById('live');
 const S = () => Store.s, coach = () => C.COACHES[S().coach];
 const ic = (k, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${Art.icons[k]}</svg>`;
-const pc = (p, w = 1) => `<svg class="${w ? 'w' : 'b'}" viewBox="0 0 45 45" aria-hidden="true">${Art.pieces[p]}</svg>`;
+const pc = (p, w = 1) => `<svg class="${w ? 'w' : 'b'}" viewBox="1.7 1.8 41.6 41.6" aria-hidden="true">${Art.pieces[p]}</svg>`;
 const face = (k = S().coach, worry) => `<svg class="face ${worry ? 'worry' : ''}" viewBox="0 0 200 200" role="img" aria-label="${C.COACHES[k].name} ${C.COACHES[k].kind}">${Art.coaches[k]}</svg>`;
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const btn = (d, t, cls = '', icon = '') => `<button class="btn ${cls}" data-do="${d}">${icon ? ic(icon) : ''}${t}</button>`;
@@ -52,7 +52,7 @@ let forced = false;
 function theme() {
   const t = S().theme, r = document.documentElement;
   if (t !== 'system') { r.dataset.theme = t; forced = true; } else if (forced) { if (hostTheme) r.dataset.theme = hostTheme; else delete r.dataset.theme; forced = false; }
-  document.querySelector('meta[name=theme-color]').content = getComputedStyle(r).getPropertyValue('--field').trim();
+  document.querySelector('meta[name=theme-color]').content = getComputedStyle(r).getPropertyValue('--paper').trim();
 }
 
 /* ---------- sheet ---------- */
@@ -85,25 +85,35 @@ function go(v, a = null, replace) {
 function show(v) {
   if (!S().ready && v !== 'welcome') v = 'welcome';
   if (!VIEWS[v]) v = 'home';
-  tok++; hushNow(); shut(); here = v; B = null; app.className = ''; VIEWS[v](); theme();
+  const same = v === here; tok++; hushNow(); shut(); here = v; B = null; app.className = ''; VIEWS[v](); app.classList.toggle('still', same && !app.classList.contains('play')); theme();
 }
 addEventListener('hashchange', () => { const v = location.hash.slice(1) || 'home'; if (v !== here) show(v); });
 addEventListener('popstate', () => { const v = location.hash.slice(1) || 'home'; if (v !== here) show(v); });
-const refresh = () => { if (here === 'game') drawGame(); else if (P) drawPuzzle(); };
-const tabs = a => { const n = Store.due().length; return `<nav class="tabs" aria-label="Main">${[['home', 'Home'], ['lessons', 'Lessons'], ['practice', 'Practice'], ['progress', 'Progress']].map(([k, t]) => `<button data-do="go:${k}" ${a === k ? 'aria-current="page"' : ''}><span>${ic(k)}${k === 'practice' && n ? `<i>${n}<b class="hush"> due</b></i>` : ''}</span>${t}</button>`).join('')}</nav>`; };
-const head = (t, s) => `<header class="head"><div><h1>${t}</h1><p>${s}</p></div>${face()}</header>`;
+const refresh = () => { if (here === 'game' && G) drawGame(); else if (P) drawPuzzle(); };
+const tabs = a => { const n = Store.due().length; return `<nav class="tabs" aria-label="Main">${[['home', 'Home', 'home'], ['game', 'Play', 'pawn'], ['practice', 'Practice', 'practice'], ['lessons', 'Lessons', 'lessons']].map(([k, t, i]) => `<button data-do="go:${k}" ${a === k ? 'aria-current="page"' : ''}><span>${ic(i)}${k === 'practice' && n ? `<i>${n}<b class="hush"> due</b></i>` : ''}</span>${t}</button>`).join('')}</nav>`; };
+const portrait = (bad, cls = '', k) => `<div class="portrait ${cls}">${face(k, bad)}</div>`;
+const head = (t, s) => `<header class="head"><div><h1>${t}</h1><p>${s}</p></div>${portrait(false, 'sm')}</header>`;
 const topbar = (t, s, end = '', back = 'back') => `<header class="top">${tap(back, 'back', 'Back')}<div><h1>${t}</h1>${s ? `<p>${s}</p>` : ''}</div>${end}</header>`;
-const voiceBtn = () => canSpeak ? tap('voice', S().voice ? 'voice' : 'voiceoff', S().voice ? 'Turn voice off' : 'Turn voice on') : '';
-const talk = (h, bad) => `<section class="talk">${face(undefined, bad)}<div class="wrapb"><div class="bub ${bad ? 'bad' : ''}"><div class="in">${bad ? `<p class="warn">${ic('warn')}${bad === true ? 'Careful' : bad}</p>` : ''}${h}</div></div></div></section>`;
+/* the coach's corner: portrait with keys under it, and beside it what is said, with the replies you can give */
+const key = (d, i, l, off) => `<button class="key" data-do="${d}" aria-label="${l}" ${off ? 'disabled' : ''}>${ic(i)}</button>`;
+const keys = h => `<div class="keys">${h}</div>`;
+const bub = (h, bad) => `<div class="bub ${bad ? 'bad' : ''}"><div class="in">${bad ? `<p class="warn">${ic('warn')}${bad === true ? 'Careful' : bad}</p>` : ''}${h}</div></div>`;
+const ch = (d, t, off, cls = '') => `<button class="ch ${cls}" data-do="${d}" ${off ? 'disabled' : ''}>${t}</button>`;
+const chs = h => `<div class="chs">${h}</div>`;
+const corner = say => `<section class="desk fixed"><div class="who">${portrait()}</div><div class="says">${bub(`<p>${say}</p>`)}</div></section>`;
+const shell = (p, tab) => `<section class="desk"><div class="who" id="${p}-who"></div><div class="says" id="${p}-say"></div></section><div class="strip" id="${p}-strip"></div>${bwrap}<div class="status" id="${p}-status"></div>${tabs(tab)}`;
+const fill = (el, h) => { if (el.__h !== h) { el.innerHTML = h; el.__h = h; } if (el.classList.contains('says')) more(el); };
+/* a comment too long for its card scrolls; fade its last line and show a mark until the end is reached */
+const more = el => { const i = el.querySelector('.bub .in'); if (!i) return; const f = () => i.parentNode.classList.toggle('more', i.scrollHeight - i.scrollTop - i.clientHeight > 4); i.onscroll = f; requestAnimationFrame(f); };
 const thinking = '<p class="think" aria-label="Thinking"><i></i><i></i><i></i></p>';
 const mountBoard = fn => { B = new Board(document.getElementById('board'), fn); };
 const bwrap = '<div class="bwrap"><div id="board"></div></div>';
 
 /* ---------- welcome ---------- */
 VIEWS.welcome = () => {
-  app.innerHTML = `<div class="stage big"><h1>Alfil</h1><div class="bub down"><p>${coach().hi}</p></div>${face()}</div>
-  <div class="under-stage"><h2>Have you played chess before?</h2>${row('start:new', pc('P'), "I'm new", 'Start with how each piece moves')}${row('start:some', pc('N'), 'I know the moves', 'Go straight to a coached game')}
-  ${canSpeak ? toggle('voice', 'Read comments aloud') : ''}</div>`;
+  app.innerHTML = `<header class="mast"><h1>Alfil</h1></header>${corner(coach().hi)}
+  <main><h2>Have you played chess before?</h2>${row('start:new', pc('P'), "I'm new", 'Start with how each piece moves')}${row('start:some', pc('N'), 'I know the moves', 'Go straight to a coached game')}
+  ${canSpeak ? toggle('voice', 'Read comments aloud') : ''}</main>`;
 };
 const toggle = (k, t) => `<button class="tog" role="switch" aria-checked="${!!S()[k]}" data-do="set:${k}">${t}<i></i></button>`;
 
@@ -129,11 +139,12 @@ VIEWS.home = () => {
   else if (!s.games.length && s.level === 0 && l) { say = "Let's learn how the pieces move. It only takes a few minutes."; main = btn('lesson:' + l.id, l.title, '', 'lessons'); }
   else { say = last ? (last.won === 1 ? 'You won last time. Ready to go again?' : 'Ready for another game? I have a good feeling about it.') : "Shall we play? I'll talk you through every move."; main = btn('new', 'Play a game', '', 'play'); }
   const left = Store.coaching() ? 'with coaching' : Store.freeLeft() ? many(Store.freeLeft(), 'coached game') + ' left' : 'without coaching';
-  app.innerHTML = `<div class="stage"><header><h1>Alfil</h1>${tap('go:options', 'settings', 'Settings')}</header><div class="bub down"><p>${say}</p></div>${face()}</div>
-  <div class="under-stage">${main}${idea ? `<div class="row hot"><span><strong>Try the ${E.LEVELS[idea.to].name} level?</strong><small>${idea.why}. Your level only changes if you say so.</small></span><button class="btn" data-do="level:${idea.to}">Switch</button><button class="tap" data-do="nolevel" aria-label="Keep my level">${ic('close')}</button></div>` : ''}
+  app.innerHTML = `<header class="mast"><h1>Alfil</h1>${tap('go:options', 'settings', 'Settings')}</header>${corner(say)}
+  <main>${main}${idea ? `<div class="row hot"><span><strong>Try the ${E.LEVELS[idea.to].name} level?</strong><small>${idea.why}. Your level only changes if you say so.</small></span><button class="btn" data-do="level:${idea.to}">Switch</button><button class="tap" data-do="nolevel" aria-label="Keep my level">${ic('close')}</button></div>` : ''}
   ${g || due || (!s.games.length && s.level === 0) ? row('new', pc('P'), 'New game', `${E.LEVELS[s.level].name} level, ${left}`) : ''}
   ${!due ? '' : g ? row('go:practice', ic('practice'), 'Practice', `${many(due, 'mistake')} ready to try again`) : ''}
-  ${l ? row('lesson:' + l.id, pc(l.icon), l.title, l.note) : ''}</div>${tabs('home')}`;
+  ${l ? row('lesson:' + l.id, pc(l.icon), l.title, l.note) : ''}
+  ${row('go:progress', ic('progress'), 'Progress', s.games.length ? `${many(s.games.length, 'game')} played, ${many(s.fixed, 'mistake')} fixed` : 'Your games, lessons and fixed mistakes')}</main>${tabs('home')}`;
 };
 
 /* ---------- new game ---------- */
@@ -160,38 +171,41 @@ function begin(coached) {
 /* ---------- game ---------- */
 let G = null, pos = null, best = null, busy = false, hintN = 0, V = null; /* V: line being replayed */
 const gq = () => ({ fen: E.START, moves: G.moves });
-VIEWS.game = () => {
-  G = S().game; if (!G) return go('home', null, true);
-  P = null; V = null; pos = E.setup(gq()); busy = false; hintN = 0; app.className = 'play';
-  app.innerHTML = `<div id="g-top" style="display:contents"></div><div id="g-say" style="display:contents"></div>${bwrap}<div class="strip" id="g-strip"></div><div class="acts" id="g-acts"></div>`;
-  mountBoard(ms => choose(ms, played)); drawGame(); turn();
-};
 const $ = i => document.getElementById(i);
-const caps = side => { /* what `side` has taken */
-  const full = [0, 8, 2, 2, 2, 1], n = [0, 0, 0, 0, 0, 0]; for (let q = 0; q < 120; q++) if (!(q & 0x88) && pos.b[q] && pos.b[q] >> 3 !== side && (pos.b[q] & 7) < 6) n[pos.b[q] & 7]++;
-  let h = ''; for (let t = 5; t > 0; t--) for (let i = 0; i < full[t] - n[t]; i++) h += pc(LET[t].toUpperCase(), side); const d = Math.round((pos.material(side) - pos.material(side ^ 1)) / 100);
-  return h || d > 0 ? `<span class="caps" aria-label="Taken by ${side === G.me ? 'you' : coach().name}">${h}${d > 0 ? `<span>+${d}</span>` : ''}</span>` : '';
-};
-function drawGame(marks = {}) {
-  const k = coach(), over = G.over, my = pos.side === G.me;
-  $('g-top').innerHTML = topbar(k.name, `${E.LEVELS[G.level].name} level${G.coached ? '' : ', no coaching'}`, voiceBtn() + tap('menu', 'menu', 'Game menu'), 'go:home');
-  if (V) {
-    const it = V.items[V.i];
-    $('g-say').innerHTML = talk(`<p>${V.title}</p><p>${V.items.map((x, i) => i === V.i ? `<b>${x.san}</b>` : `<span class="mute">${x.san}</span>`).join(' ')}</p>${V.i === V.items.length - 1 && V.end ? `<p>${V.end}</p>` : ''}`);
-    B.set({ b: new Pos(it.fen).b, flip: G.flip, last: it.last });
-    $('g-strip').innerHTML = `<span>Move ${V.i + 1} of ${V.items.length}</span><span>Not played yet</span>`;
-    $('g-acts').className = 'acts'; $('g-acts').innerHTML = `<button data-do="vstep:-1" ${V.i ? '' : 'disabled'}>${ic('prev')}Back</button><button data-do="vstep:1" ${V.i < V.items.length - 1 ? '' : 'disabled'}>${ic('next')}Next</button><button data-do="vend">${ic('close')}Close</button>`;
+VIEWS.game = () => {
+  G = S().game; P = null; V = null; busy = false; hintN = 0; app.className = 'play'; app.innerHTML = shell('g', 'game');
+  if (!G) { /* nothing in progress: the board is set and the coach offers a game */
+    mountBoard(() => {}); B.set({ b: new Pos().b });
+    fill($('g-who'), portrait() + keys(key('hint', 'ask', 'Hint', 1) + key('undo', 'undo', 'Undo', 1) + key('go:options', 'settings', 'Settings')));
+    fill($('g-say'), bub(`<p>${S().games.length ? 'The board is set. Ready when you are.' : "Shall we play? I'll talk you through every move."}</p>`) + chs(ch('new', 'New game.')));
+    fill($('g-status'), `${E.LEVELS[S().level].name} level`);
     return;
   }
-  const w = G.wait, m = G.moves.length ? pos.stack[pos.stack.length - 1].m : 0;
-  $('g-say').innerHTML = talk(busy && !w ? (G.say && !G.coached ? G.say : '') + thinking : w ? `<p>${w.why.text}</p>` : G.say, !!w);
+  pos = E.setup(gq()); mountBoard(ms => choose(ms, played)); drawGame(); turn();
+};
+const caps = side => { /* what `side` has taken */
+  const full = [0, 8, 2, 2, 2, 1], n = [0, 0, 0, 0, 0, 0]; for (let q = 0; q < 120; q++) if (!(q & 0x88) && pos.b[q] && pos.b[q] >> 3 !== side && (pos.b[q] & 7) < 6) n[pos.b[q] & 7]++;
+  let h = ''; for (let t = 1; t < 6; t++) for (let i = 0; i < full[t] - n[t]; i++) h += pc(LET[t].toUpperCase(), side); const d = Math.round((pos.material(side) - pos.material(side ^ 1)) / 100);
+  return `<span class="caps" ${h || d > 0 ? `aria-label="Taken by ${side === G.me ? 'you' : coach().name}"` : ''}>${h}${d > 0 ? `<span>+${d}</span>` : ''}</span>`;
+};
+function drawGame(marks = {}) {
+  const k = coach(), over = G.over, my = pos.side === G.me, w = G.wait;
+  if (V) { /* stepping through a line that has not been played */
+    const it = V.items[V.i], n = V.items.length;
+    fill($('g-who'), portrait() + keys(key('vstep:-1', 'prev', 'Back', !V.i) + key('vstep:1', 'next', 'Next', V.i >= n - 1) + key('vend', 'close', 'Close')));
+    fill($('g-say'), bub(`<p>${V.title}</p><p>${V.items.map((x, i) => i === V.i ? `<b>${x.san}</b>` : `<span class="mute">${x.san}</span>`).join(' ')}</p>${V.i === n - 1 && V.end ? `<p>${V.end}</p>` : ''}`) + chs(V.i < n - 1 ? ch('vstep:1', 'Next move.') : ch('vend', 'Back to the game.')));
+    B.set({ b: new Pos(it.fen).b, flip: G.flip, last: it.last });
+    fill($('g-strip'), ''); fill($('g-status'), `Move ${V.i + 1} of ${n}, not played yet`);
+    return;
+  }
+  const m = G.moves.length ? pos.stack[pos.stack.length - 1].m : 0, off = !my || busy || over || w;
+  fill($('g-who'), portrait(!!w) + keys((w ? key('more', 'ask', 'Why?') : key('hint', 'ask', 'Hint', off)) + key('undo', 'undo', 'Undo', off || G.moves.length < 2) + key('menu', 'dots', 'Game menu')));
+  fill($('g-say'), bub(busy && !w ? (G.say && !G.coached ? G.say : '') + thinking : w ? `<p>${w.why.text}</p>` : G.say, !!w) +
+    chs(over ? (G.coached ? ch('review:' + G.id, 'See the review.') : '') + ch('new', 'New game.') : w ? ch('takeback', 'Take it back.') + ch('playon', 'Play on.') + ch('more', 'Why?', 0, 'roomy') : G.coached && my && !busy ? ch('more', 'Tell me more.') : ''));
   B.set({ b: pos.b, flip: G.flip, last: m ? [from(m), to(m)] : [], legal: my && !w && !busy && !over ? pos.legal() : [], sq: w ? w.why.sq : marks.sq, ar: w ? w.why.ar.map(a => [a[0], a[1], w.why.kind !== 'missed' && w.why.kind !== 'position']) : marks.ar, good: marks.good });
   const name = Book.name(G.sans);
-  $('g-strip').innerHTML = `<span>${over ? over : w ? `Move ${Math.ceil(G.moves.length / 2)}, nothing is final yet` : my ? `Your move, ${pos.full}` : `${k.name} is thinking`}${name && !over && !w && pos.full < 12 ? ` · ${name}` : ''}</span>${caps(G.me)}${caps(G.me ^ 1)}`;
-  const A = $('g-acts');
-  if (over) { A.className = 'acts two'; A.innerHTML = G.coached ? btn('review:' + G.id, 'See the review') + btn('new', 'New game', 'o') : btn('new', 'New game') + btn('go:home', 'Home', 'o'); }
-  else if (w) { A.className = 'acts two three'; A.innerHTML = btn('takeback', 'Take it back', '', 'undo') + btn('playon', 'Play on', 'o') + `<button data-do="more">${ic('more')}Why?</button>`; }
-  else { A.className = 'acts'; const off = my && !busy ? '' : 'disabled'; A.innerHTML = `<button data-do="undo" ${off || (G.moves.length > 1 ? '' : 'disabled')}>${ic('undo')}Undo</button><button data-do="hint" ${off}>${ic('hint')}Hint</button><button data-do="more" ${off}>${ic('more')}Tell me more</button><button data-do="resign">${ic('flag')}Resign</button>`; }
+  fill($('g-strip'), caps(G.me ^ 1) + caps(G.me));
+  fill($('g-status'), `${over ? over : w ? `Move ${Math.ceil(G.moves.length / 2)}, nothing is final yet` : my ? `Your move, ${pos.full}` : `${k.name} is thinking`}${over || w ? '' : name && pos.full < 12 ? ` · ${name}` : pos.full < 3 ? ` · ${E.LEVELS[G.level].name} level${G.coached ? '' : ', no coaching'}` : ''}`);
 }
 /* what the learner could best play here, worked out while they think */
 function ponder() { best = G.coached ? ask('analyse', { ...gq(), time: 450, multi: 3, min: 4 }) : null; if (best) best.catch(() => {}); return best; }
@@ -271,7 +285,9 @@ async function showLine() {
 }
 function menu() {
   const mv = []; for (let i = 0; i < G.sans.length; i += 2) mv.push(`<span>${i / 2 + 1}.</span><span>${G.sans[i]}</span><span>${G.sans[i + 1] || ''}</span>`);
-  openSheet(`<h1>This game</h1>${G.coached ? `<h2>How much should I say?</h2>${talkSeg()}` : ''}${row('flip', ic('flip'), 'Turn the board', '', '')}${row('pgn', ic('copy'), 'Copy the game', 'As PGN, for other chess apps', '')}<h2>Moves</h2><div class="moves">${mv.join('') || '<span></span><span class="mute">None yet</span><span></span>'}</div>${btn('shut', 'Back to the game', 'o')}`, 'Game menu');
+  openSheet(`<h1>This game</h1><p class="mute">Against ${coach().name}, ${E.LEVELS[G.level].name} level${G.coached ? '' : ', no coaching'}</p>${G.coached ? `<h2>How much should I say?</h2>${talkSeg()}` : ''}${canSpeak ? toggle('voice', 'Read comments aloud') : ''}
+  ${row('flip', ic('flip'), 'Turn the board', '', '')}${row('pgn', ic('copy'), 'Copy the game', 'As PGN, for other chess apps', '')}${G.over ? '' : row('resign', ic('flag'), 'Resign', 'Counts as a loss, and you can still review it', '')}
+  <h2>Moves</h2><div class="moves">${mv.join('') || '<span></span><span class="mute">None yet</span><span></span>'}</div>${btn('shut', 'Back to the game', 'o')}`, 'Game menu');
 }
 const talkSeg = () => `<div class="seg">${[['all', 'Every move'], ['bad', 'Mistakes'], ['off', 'Nothing']].map(([k, t]) => `<button aria-pressed="${S().talk === k}" data-do="talk:${k}">${t}</button>`).join('')}</div>`;
 function pgn(g) {
@@ -287,10 +303,9 @@ async function copy(text, what) {
 /* ---------- review ---------- */
 let R = null;
 VIEWS.review = () => {
-  const g = S().games.find(g => g.id === arg) || (R && S().games.find(g => g.id === R.g.id)); if (!g) return go('progress', null, true);
-  P = null; R = { g, i: 0, better: false, m: g.notes.filter(n => n.g === 'mistake') };
-  app.className = 'play review'; app.innerHTML = `<div id="r-top" style="display:contents"></div>${bwrap}<div class="said" id="r-said"></div><div class="foot" id="r-foot"></div>`;
-  mountBoard(() => {}); drawReview();
+  const g = S().games.find(g => g.id === arg) || (R && S().games.find(g => g.id === R.g.id)); if (!g) return go('home', null, true);
+  P = null; R = { g, i: 0, better: false, m: g.notes.filter(n => n.g === 'mistake') }; /* i: 0 is the summary, then one page for each mistake */
+  app.className = 'play review'; app.innerHTML = shell('r', ''); mountBoard(() => {}); drawReview();
 };
 function wentWell(g) {
   const k = {}; for (const n of g.notes) for (const f of n.k || []) k[f] = (k[f] || 0) + 1;
@@ -302,24 +317,26 @@ function wentWell(g) {
   if (cas) return `You castled on move ${(cas.n >> 1) + 1} and kept your king safer.`;
   if (g.caught) return `You looked again and took back ${many(g.caught, 'mistake')}.`;
   if (dev > 1) return `You brought out ${dev} pieces in the first ten moves.`;
-  const ok = g.notes.filter(n => n.g === 'best').length; return ok ? `${ok} of your ${moves} moves matched the best I could find.` : 'You played it through to the end, and that is how you learn.';
+  const ok = g.notes.filter(n => n.g === 'best').length; return ok ? `${ok} of your ${moves} moves matched the best I could find.` : 'You kept playing after things went wrong, and that is how you learn.';
 }
 function drawReview() {
-  const { g, m } = R, n = m[R.i], cnt = {}; for (const x of m) cnt[x.kind] = (cnt[x.kind] || 0) + 1; const top = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0];
-  const tip = top ? C.KINDS[top].tip : g.coached ? 'Try the next level up when you feel ready.' : 'Play a coached game and I can show you the key moments.';
-  $('r-top').innerHTML = topbar('Game review', `${E.LEVELS[g.level].name} level, ${g.over.toLowerCase().replace(/ i /g, ' I ').replace(/, i won/, ', I won')}, ${many(Math.ceil(g.sans.length / 2), 'move')}`, tap('rpgn', 'copy', 'Copy game as PGN'), 'go:progress') +
-    `<div class="two-up"><div><strong class="good">${ic('check')}Went well</strong>${wentWell(g)}</div><div><strong class="accent">${ic('practice')}To practice</strong>${tip}</div></div>`;
+  const { g, m } = R, n = R.i ? m[R.i - 1] : null, cnt = {}; for (const x of m) cnt[x.kind] = (cnt[x.kind] || 0) + 1; const top = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0];
+  const due = S().mistakes.filter(x => x.game === g.id && x.due <= Date.now()).length;
+  let say, c = '';
   if (!n) {
     const p = E.setup({ fen: E.START, moves: g.moves }), l = p.stack.length ? p.stack[p.stack.length - 1].m : 0; B.set({ b: p.b, flip: !!g.me, last: l ? [from(l), to(l)] : [] });
-    $('r-said').innerHTML = `<header><h2>${g.coached ? 'No serious mistakes' : 'Final position'}</h2></header><p>${g.coached ? 'There is nothing here I would stop you for. Well played.' : 'This game was played without coaching, so there are no comments.'}</p>`;
+    say = !g.coached ? '<p>This game was played without coaching, so I have no comments on it.</p>' : `<p><b>Went well.</b> ${wentWell(g)}</p><p><b>To practice.</b> ${top ? C.KINDS[top].tip : 'Nothing I would stop you for. Try the next level up when you feel ready.'}</p>`;
+    if (m.length) c = ch('rstep:1', m.length === 1 ? 'Show me the moment.' : `Show me the ${m.length} moments.`);
   } else {
     const p = E.setup({ fen: E.START, moves: g.moves.slice(0, n.n) }), u = R.better ? n.bu : g.moves[n.n], x = p.find(u); p.make(x); const miss = n.kind === 'missed' || n.kind === 'position';
     B.set({ b: p.b, flip: !!g.me, last: [from(x), to(x)], ...(R.better ? {} : { sq: miss ? [] : n.sq, ar: miss ? [] : n.ar.map(a => [a[0], a[1], 1]) }) });
-    $('r-said').innerHTML = `<header><h2>Move ${(n.n >> 1) + 1}: ${R.better ? n.best : n.san}</h2><nav>${tap('rstep:-1', 'prev', 'Previous moment')}${R.i + 1} of ${m.length}${tap('rstep:1', 'next', 'Next moment')}</nav></header>` +
-      (R.better ? `<p><b>${n.best}</b> was the move. ${n.bt || 'It keeps your pieces working together and gives nothing away.'}</p>` : `<p>${n.text}</p>`) + `<p><button data-do="better" class="link">${R.better ? 'Show what you played' : 'Show the better move'}</button></p>`;
+    say = R.better ? `<p><b>Move ${(n.n >> 1) + 1}: ${n.best}.</b> This was the move. ${n.bt || 'It keeps your pieces working together and gives nothing away.'}</p>` : `<p><b>Move ${(n.n >> 1) + 1}: ${n.san}.</b> ${n.text}</p>`;
+    c = ch('better', R.better ? 'Show what I played.' : 'Show the better move.');
   }
-  const due = S().mistakes.filter(x => x.game === g.id && x.due <= Date.now()).length;
-  $('r-foot').innerHTML = due ? btn('go:practice', `Practice ${due === 1 ? 'this one' : `these ${due}`} now`) : btn('new', 'Play again');
+  fill($('r-who'), portrait() + keys(key('rstep:-1', 'prev', 'Previous', !m.length) + key('rstep:1', 'next', 'Next', !m.length) + key('rpgn', 'copy', 'Copy game as PGN')));
+  fill($('r-say'), bub(say) + chs(c + (due ? ch('go:practice', `Practice ${due === 1 ? 'it' : `these ${due}`} now.`) : ch('new', 'Play again.'))));
+  fill($('r-strip'), `<span>Game review${R.i ? `, moment ${R.i} of ${m.length}` : ''}</span><span>${E.LEVELS[g.level].name} level</span>`);
+  fill($('r-status'), `${g.over}, ${many(Math.ceil(g.sans.length / 2), 'move')}`);
 }
 
 /* ---------- lessons and practice share one puzzle screen ---------- */
@@ -331,11 +348,11 @@ VIEWS.lessons = () => {
     return row(lock ? 'go:plans' : 'lesson:' + l.id, pc(l.icon, c !== 'Checkmates'), l.title, l.note, d.done ? ic('check') + 'Done' : lock ? ic('lock') + 'Coaching' : d.step ? `${d.step} of ${l.steps.length}` : ic('next'), d.step && !d.done && !lock ? 'hot' : '');
   }).join('')).join('')}</main>` + tabs('lessons');
 };
-const puzzleShell = () => { app.className = 'play'; app.innerHTML = `<div id="p-top" style="display:contents"></div><div id="p-say" style="display:contents"></div>${bwrap}<div class="strip" id="p-strip"></div><div class="acts two" id="p-acts"></div>`; mountBoard(ms => choose(ms, tried)); };
+const puzzleShell = tab => { app.className = 'play'; app.innerHTML = shell('p', tab); mountBoard(ms => choose(ms, tried)); };
 VIEWS.lesson = () => {
   const l = Lessons.get(arg) || (P && P.l); if (!l) return go('lessons', null, true);
   if (!l.free && !Store.coaching()) return go('plans', null, true);
-  const d = S().lessons[l.id] || {}; puzzleShell(); P = { kind: 'lesson', l, i: d.done ? 0 : Math.min(d.step || 0, l.steps.length - 1) }; loadStep();
+  const d = S().lessons[l.id] || {}; puzzleShell('lessons'); P = { kind: 'lesson', l, i: d.done ? 0 : Math.min(d.step || 0, l.steps.length - 1) }; loadStep();
 };
 function loadStep() {
   const s = P.l.steps[P.i], side = s.t === 'line' ? s.side : new Pos(s.fen).side;
@@ -344,14 +361,14 @@ function loadStep() {
   drawPuzzle(); speak(P.say);
 }
 function drawPuzzle() {
-  const L = P.kind === 'lesson', s = P.s, last = L && P.i === P.l.steps.length - 1;
-  $('p-top').innerHTML = topbar(L ? P.l.title : 'Practice', L ? (P.l.steps.length > 1 ? `Step ${P.i + 1} of ${P.l.steps.length}` : P.l.ch) : P.ahead ? 'Practicing ahead' : `Mistake ${P.k + 1} of ${P.total}`, voiceBtn(), L ? 'go:lessons' : 'go:home') + (L && P.l.steps.length > 1 ? `<div class="steps">${P.l.steps.map((_, i) => `<i class="${i < P.i || (i === P.i && P.done) ? 'on' : ''}"></i>`).join('')}</div>` : '');
-  $('p-say').innerHTML = talk(P.busy === 'think' ? thinking : `<p>${P.say}</p>`, P.bad);
+  const L = P.kind === 'lesson', s = P.s, n = L ? P.l.steps.length : 0, last = L && P.i === n - 1, fin = P.done || s.t === 'show';
+  fill($('p-who'), portrait(P.bad) + keys(key('phint', 'ask', 'Hint', fin || P.bad || P.busy) + (canSpeak ? key('voice', S().voice ? 'voice' : 'voiceoff', S().voice ? 'Turn voice off' : 'Turn voice on') : '')));
+  fill($('p-say'), bub(P.busy === 'think' ? thinking : `<p>${P.say}</p>`, P.bad) +
+    chs(fin ? ch('pnext', L ? (last ? 'Finish lesson.' : 'Next.') : P.k + 1 < P.total ? 'Next mistake.' : 'Done.') : P.bad ? ch('pretry', 'Try again.') : L ? ch('pskip', last ? 'Leave.' : 'Skip.') : ch('pshow', 'Show me.')));
   const mine = P.pos.side === P.me && !P.done && !P.busy && s.t !== 'show';
   let legal = []; if (mine) legal = s.t === 'stars' ? P.pos.gen() : P.pos.legal();
   B.set({ b: P.pos.b, flip: P.flip, last: P.last, legal, sq: P.bad ? P.sq : [], good: P.bad ? [] : P.good.length ? P.good : P.sq, ar: P.ar, stars: P.left || [] });
-  $('p-strip').innerHTML = `<span>${P.note || (P.done ? 'Solved' : s.t === 'show' ? 'Have a look' : s.t === 'stars' ? many(P.left.length, 'star') + ' left' : `You play ${P.me ? 'Black' : 'White'}`)}</span>`;
-  $('p-acts').innerHTML = P.done || s.t === 'show' ? btn('pnext', L ? (last ? 'Finish lesson' : 'Next') : P.k + 1 < P.total ? 'Next mistake' : 'Done') : P.bad ? btn('pretry', 'Try again', '', 'undo') : btn('phint', 'Hint', 'o', 'hint') + (L ? btn('pskip', last ? 'Leave' : 'Skip', 'o') : btn('pshow', 'Show me', 'o'));
+  fill($('p-strip'), `<span>${L ? P.l.title + (n > 1 ? `, step ${P.i + 1} of ${n}` : '') : P.ahead ? 'Practicing ahead' : `Mistake ${P.k + 1} of ${P.total}`}</span><span>${P.note || (P.done ? 'Solved' : s.t === 'show' ? 'Have a look' : s.t === 'stars' ? many(P.left.length, 'star') + ' left' : `You play ${P.me ? 'Black' : 'White'}`)}</span>`);
 }
 const settle = (o) => { Object.assign(P, { bad: false, sq: [], ar: [], good: [] }, o); drawPuzzle(); if (P.say) speak(P.say); };
 const put = m => { const c = P.pos.make(m); P.last = [from(m), to(m)]; knock(c ? 'cap' : 'move'); };
@@ -423,7 +440,7 @@ VIEWS.practice = () => {
     return;
   }
   const list = (due.length ? due : [...all].sort((a, b) => a.due - b.due)).slice(0, 10); practiceAhead = false;
-  puzzleShell(); P = { kind: 'practice', list, k: 0, total: list.length, ahead: !due.length }; loadMistake();
+  puzzleShell('practice'); P = { kind: 'practice', list, k: 0, total: list.length, ahead: !due.length }; loadMistake();
 };
 let practiceAhead = false;
 function loadMistake() {
@@ -450,14 +467,14 @@ VIEWS.progress = () => {
   app.innerHTML = head('Progress', line) + `<main><div class="nums"><div><strong>${gs.length}</strong>${gs.length === 1 ? 'game' : 'games'}</div><div><strong>${done}</strong>${done === 1 ? 'lesson' : 'lessons'}</div><div><strong>${s.fixed}</strong>${s.fixed === 1 ? 'mistake' : 'mistakes'} fixed</div></div>
   ${kinds.length ? `<h2>Mistakes per game${was.length ? ', last 5 games and before' : ''}</h2>${kinds.map(k => { const x = avg(was, k), y = avg(now, k); return `<div class="cmp"><p><strong>${C.KINDS[k].t}</strong>${was.length ? `<span class="${y < x ? 'good' : y > x ? 'accent' : ''}">${y < x ? 'Rarer' : y > x ? 'More common' : 'Same'}</span>` : ''}</p>${was.length ? `<div class="was">Before<span class="bar"><i style="width:${x / max * 100}%"></i></span><b>${f(x)}</b></div>` : ''}<div>Now<span class="bar"><i style="width:${y / max * 100}%"></i></span><b>${f(y)}</b></div></div>`; }).join('')}` : ''}
   ${ls ? `<h2>Suggested lesson</h2>${row(ls.free || Store.coaching() ? 'lesson:' + ls.id : 'go:plans', pc(ls.icon), ls.title, C.KINDS[lk].tip, ls.free || Store.coaching() ? ic('next') : ic('lock') + 'Coaching')}` : ''}
-  ${gs.length ? `<h2>Your games</h2>${[...gs].reverse().slice(0, 20).map(g => row('review:' + g.id, pc(g.won === 1 ? 'K' : 'P', !g.me), g.over, `${E.LEVELS[g.level].name}, ${many(Math.ceil(g.sans.length / 2), 'move')}, ${new Date(g.t).toLocaleDateString('en', { day: 'numeric', month: 'short' })}`)).join('')}` : btn('new', 'Play a game')}</main>` + tabs('progress');
+  ${gs.length ? `<h2>Your games</h2>${[...gs].reverse().slice(0, 20).map(g => row('review:' + g.id, pc(g.won === 1 ? 'K' : 'P', !g.me), g.over, `${E.LEVELS[g.level].name}, ${many(Math.ceil(g.sans.length / 2), 'move')}, ${new Date(g.t).toLocaleDateString('en', { day: 'numeric', month: 'short' })}`)).join('')}` : btn('new', 'Play a game')}</main>` + tabs('home');
 };
 
 /* ---------- plans and settings ---------- */
 let plan = 'year';
 VIEWS.plans = () => {
   P = null; const s = S(), on = Store.coaching(), trial = s.plan !== 'paid' && on;
-  app.innerHTML = topbar('Coaching', '') + `<main><h1 style="font:var(--t-title)">${s.plan === 'paid' ? 'Coaching is on' : trial ? `Free trial, ends ${new Date(s.trialEnds).toLocaleDateString('en', { day: 'numeric', month: 'long' })}` : 'Keep me talking'}</h1>
+  app.innerHTML = topbar('Coaching', '') + `<main><h1 class="lede">${s.plan === 'paid' ? 'Coaching is on' : trial ? `Free trial, ends ${new Date(s.trialEnds).toLocaleDateString('en', { day: 'numeric', month: 'long' })}` : 'Keep me talking'}</h1>
   <p>${on ? 'Everything is unlocked.' : Store.freeLeft() ? `You have ${many(Store.freeLeft(), 'free coached game')} left. You can always play without comments.` : 'Your three free coached games are done. You can always play me without comments.'}</p>
   <ul class="ticks">${['Reasons behind every move, yours and mine', 'Unlimited hints and undos', 'Every lesson'].map(x => `<li>${ic('check')}${x}</li>`).join('')}</ul>
   ${s.plan === 'paid' ? btn('unplan', 'Turn coaching off', 'o') : `<div role="radiogroup" aria-label="Plan" style="display:grid;gap:8px">${[['year', 'Yearly', 'About $3.33 a month', '$39.99'], ['month', 'Monthly', 'Renews each month', '$5.99'], ['family', 'Family', 'A year, shared with your family', '$49.99']].map(([k, t, n, p]) => `<button class="opt" role="radio" aria-checked="${plan === k}" data-do="plan:${k}"><span><strong>${t}</strong><small>${n}</small></span><em>${p}</em></button>`).join('')}</div>
@@ -466,7 +483,7 @@ VIEWS.plans = () => {
 };
 VIEWS.options = () => {
   P = null; const s = S();
-  app.innerHTML = topbar('Settings', '') + `<main><h2>Your coach</h2><div class="pick">${Object.keys(C.COACHES).map(k => `<button aria-pressed="${s.coach === k}" data-do="coach:${k}"><strong>${C.COACHES[k].name}</strong>${C.COACHES[k].note}${face(k)}${s.coach === k ? `<span class="tick">${ic('check')}</span>` : ''}</button>`).join('')}</div>
+  app.innerHTML = topbar('Settings', '') + `<main><h2>Your coach</h2><div class="pick">${Object.keys(C.COACHES).map(k => `<button aria-pressed="${s.coach === k}" data-do="coach:${k}">${portrait(false, '', k)}<strong>${C.COACHES[k].name}</strong>${C.COACHES[k].note}${s.coach === k ? `<span class="tick">${ic('check')}</span>` : ''}</button>`).join('')}</div>
   <h2>How much should I say?</h2>${talkSeg()}<div>${canSpeak ? toggle('voice', 'Read comments aloud') : ''}${toggle('sound', 'Move sounds')}</div>
   <h2>Appearance</h2><div class="seg">${[['system', 'System'], ['light', 'Light'], ['dark', 'Dark']].map(([k, t]) => `<button aria-pressed="${s.theme === k}" data-do="theme:${k}">${t}</button>`).join('')}</div>
   <h2>Your data</h2>${Store.kept ? '' : "<p class=\"accent\">This browser isn't letting me save, so progress ends when you close the page.</p>"}${row('backup', ic('copy'), 'Copy a backup', 'Take your progress to another device')}${row('restore', ic('undo'), 'Restore a backup', 'Paste one you copied earlier')}${row('go:plans', ic('star'), 'Coaching plan', s.plan === 'paid' ? 'On' : Store.coaching() ? 'Free trial' : `${many(Store.freeLeft(), 'free coached game')} left`)}${row('wipe', ic('close'), 'Start over', 'Deletes games, mistakes and lessons', '')}</main>`;
@@ -477,7 +494,7 @@ const DO = {
   go: v => go(v), back: () => { if (history.length > 1) history.back(); else go('home'); }, shut: () => shut(),
   start: k => { S().ready = true; S().level = k === 'new' ? 0 : 1; Store.save(); if (k === 'new') go('lesson', 'rook', true); else { go('home', null, true); newGame(); } },
   set: k => { S()[k] = !S()[k]; Store.save(); const b = document.querySelector(`[data-do="set:${k}"]`); if (b) b.setAttribute('aria-checked', S()[k]); if (k === 'voice') S().voice ? speak(here === 'welcome' ? coach().hi : "I'll read my comments aloud.") : hushNow(); if (k === 'sound') knock('move'); },
-  voice: () => { S().voice = !S().voice; Store.save(); if (S().voice) speak(here === 'game' ? (G.wait ? G.wait.why.text : G.say) : P ? P.say : ''); else hushNow(); if (here === 'game') $('g-top').querySelector('[data-do=voice]').outerHTML = voiceBtn(); else $('p-top').querySelector('[data-do=voice]').outerHTML = voiceBtn(); },
+  voice: () => { S().voice = !S().voice; Store.save(); if (S().voice) speak(P ? P.say : ''); else hushNow(); refresh(); },
   new: () => newGame(), lvl: i => { S().level = +i; Store.save(); sheet.querySelectorAll('[data-do^="lvl:"]').forEach((b, j) => b.setAttribute('aria-checked', j === +i)); },
   side: k => { N.side = k; sheet.querySelectorAll('[data-do^="side:"]').forEach(b => b.setAttribute('aria-pressed', b.dataset.do === 'side:' + k)); }, begin: c => { N.open = $('opening').value; begin(c === '1' && (Store.coaching() || Store.freeLeft() > 0)); },
   level: i => { S().level = +i; Store.save(); show('home'); }, nolevel: () => { S().ask.level = levelIdea().id; Store.save(); show('home'); },
@@ -490,7 +507,7 @@ const DO = {
   resign: () => openSheet(`<h1>Resign this game?</h1><p>It counts as a loss, and you can still review it.</p>${btn('resigned', 'Resign')}${btn('shut', 'Keep playing', 'o')}`, 'Resign'), resigned: () => { shut(); tok++; busy = false; G.wait && keep(G.wait.note); G.wait = null; G.moves.length ? finish('resign') : (S().game = null, Store.save(), go('home')); },
   menu: () => menu(), flip: () => { G.flip = !G.flip; Store.save(); shut(); drawGame(); }, pgn: () => copy(pgn(G), 'Game'), rpgn: () => copy(pgn(R.g), 'Game'),
   talk: k => { S().talk = k; Store.save(); document.querySelectorAll('[data-do^="talk:"]').forEach(b => b.setAttribute('aria-pressed', b.dataset.do === 'talk:' + k)); },
-  review: i => go('review', i), rstep: d => { R.i = (R.i + +d + R.m.length) % R.m.length; R.better = false; drawReview(); }, better: () => { R.better = !R.better; drawReview(); },
+  review: i => go('review', i), rstep: d => { const n = R.m.length + 1; R.i = (R.i + +d + n) % n; R.better = false; drawReview(); }, better: () => { R.better = !R.better; drawReview(); },
   lesson: i => go('lesson', i), pnext: () => puzzleNext(), pskip: () => { if (P.i < P.l.steps.length - 1) { P.i++; loadStep(); } else go('lessons'); }, phint: () => puzzleHint(),
   pretry: () => { if (P.s.t === 'play' && P.pos.result() && P.pos.side === P.me) return loadStep(); P.pos.undo(); P.last = []; settle({ say: P.kind === 'practice' ? 'Have another look. What does each side want to take?' : P.s.say, sq: P.s.sq || [], ar: P.s.ar || [] }); },
   pshow: async () => { const t = tok, l = P.top || (P.top = (await ask('analyse', { fen: P.pos.fen(), time: 500, multi: 3, min: 4 })).lines); if (t !== tok || P.done || P.busy) return; const m = P.pos.find(l[0].move), h = C.hint(P.pos, l[0], 2); P.shown = true; Store.missed(P.item); P.item.due = Date.now() + 82e6; Store.save(); put(m); settle({ done: true, say: h.text.replace('Try', 'The move was'), note: 'Comes back tomorrow' }); },

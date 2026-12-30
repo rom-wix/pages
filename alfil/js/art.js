@@ -1,9 +1,9 @@
 /* Alfil artwork: chess pieces (45x45), coaches (200x200) and icons (24x24).
-   Original drawings, inner SVG markup only. Pieces take --pf (fill), --ps (stroke), --pd (inner detail). */
+   Original drawings, inner SVG markup only. Pieces take --pf (fill), --ps (outline), --pd (inner detail), --ph (halo). */
 (function (root) {
 'use strict';
-const G = (s, d) => `<g fill="var(--pf)" stroke="var(--ps)" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">${s}</g>` +
-  (d ? `<g fill="none" stroke="var(--pd)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${d}</g>` : '');
+const G = (s, d) => `<g fill="var(--ph)" stroke="var(--ph)" stroke-width="4.6" stroke-linejoin="round" stroke-linecap="round">${s}</g><g fill="var(--pf)" stroke="var(--ps)" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">${s}</g>` +
+  (d ? `<g fill="none" stroke="var(--pd)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">${d}</g>` : '');
 const BASE = '<path d="M9.8 39.6v-2.3c0-1.8 1.4-3.2 3.2-3.2h19c1.8 0 3.2 1.4 3.2 3.2v2.3z"/>';
 
 const pieces = {
@@ -16,7 +16,7 @@ const pieces = {
 };
 
 /* eyes shared by the coaches: white glint keeps them alive at 40px */
-const eye = (x, y, r = 7) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#2c1338"/><circle cx="${x + r * .3}" cy="${y - r * .35}" r="${r * .3}" fill="#fff"/>`;
+const eye = (x, y, r = 7) => `<g class="eye"><circle cx="${x}" cy="${y}" r="${r}" fill="#2c1338"/><circle cx="${x + r * .3}" cy="${y - r * .35}" r="${r * .3}" fill="#fff"/></g>`;
 const brows = (a, b, w = 5, c = '#2c1338') => `<g class="brow" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round"><path d="${a}"/><path d="${b}"/></g>`;
 const mouths = (h, w, sw = 4.5, c = '#2c1338') => `<g class="mouth-happy" fill="none" stroke="${c}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${h}</g><g class="mouth-worry" fill="none" stroke="${c}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${w}</g>`;
 
@@ -82,6 +82,9 @@ const icons = {
   star: '<path d="m12 3.8 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/>',
   lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.5"/>',
   play: '<path d="M8 5.200v13.600c0 .8.9 1.3 1.6.8l9.4-6.800a1 1 0 0 0 0-1.600L9.6 4.400c-.7-.5-1.6 0-1.6.8z"/>',
+  ask: '<path d="M8.4 9.200a3.600 3.600 0 1 1 5.800 2.900c-1.300 1-2.200 1.700-2.200 3.400M12 19v.1"/>',
+  dots: '<path d="M12 5.500v.1M12 12v.1M12 18.500v.1" stroke-width="3"/>',
+  pawn: '<circle cx="12" cy="6.6" r="2.900"/><path d="M9.300 10.200h5.400M10.300 10.200c0 3.300-1.100 5.300-3 7.300h9.400c-1.900-2-3-4-3-7.300M5.800 20.500h12.400v-1.200c0-1-.8-1.800-1.800-1.800H7.600c-1 0-1.800.8-1.800 1.800z"/>',
   flip: '<path d="M7.5 20V5M4 8.5 7.5 5 11 8.500M16.5 4v15M13 15.500l3.5 3.5 3.5-3.5"/>'
 };
 for (const k in icons) icons[k] = `<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${icons[k]}</g>`;

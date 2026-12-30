@@ -39,16 +39,16 @@ class Board {
     rest = rest.filter(w => !claim(w, () => true));
     for (const w of rest) {
       const el = document.createElement('div'); el.className = 'pc ' + (w.p >> 3 ? 'b' : 'w');
-      el.innerHTML = `<svg viewBox="0 0 45 45">${root.Art.pieces[LET[w.p & 7].toUpperCase()]}</svg>`; this.box.append(el); next.push({ ...w, el });
+      el.innerHTML = `<svg viewBox="1.7 1.8 41.6 41.6">${root.Art.pieces[LET[w.p & 7].toUpperCase()]}</svg>`; this.box.append(el); next.push({ ...w, el });
     }
-    for (const o of left) o.el.remove();
+    for (const o of left) { o.el.classList.add('gone'); setTimeout(() => o.el.remove(), 230); }
     for (const o of next) this.move(o);
     this.pcs = next;
   }
   move(o) { const [x, y] = this.xy(o.q); o.el.style.transform = `translate(${x * 100}%, ${y * 100}%)`; }
   draw() {
     const S = this.s, tg = this.sel === null ? [] : S.legal.filter(m => from(m) === this.sel).map(to), movers = new Set(S.legal.map(from));
-    this.el.classList.toggle('live', !!S.legal.length);
+    this.el.classList.toggle('live', !!S.legal.length); for (const o of this.pcs) o.el.classList.toggle('lift', o.q === this.sel);
     this.cells.forEach((c, i) => {
       const q = this.at(i), p = S.b[q];
       c.tabIndex = i === this.cur ? 0 : -1;
