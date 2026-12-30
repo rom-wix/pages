@@ -1,0 +1,70 @@
+/* Alfil design tokens. Light is the default; dark follows the system unless data-theme says otherwise. */
+:root {
+  color-scheme: light;
+  /* ground and ink */
+  --field: #ffb31a;        /* the coach's marigold field */
+  --field-ink: #2c1338;    /* text on the field, both themes */
+  --bg: #ffffff;           /* page ground under the field */
+  --panel: #fff6e3;        /* quiet rows and cards on --bg */
+  --panel-2: #ffe7b8;      /* selected or pressed rows */
+  --bubble: #ffffff;       /* coach's speech */
+  --ink: #2c1338;
+  --ink-2: #675073;        /* secondary text, 7:1 on --bg */
+  --line: #e6d6c4;
+  /* actions */
+  --act: #2c1338;          /* primary button */
+  --act-ink: #ffffff;
+  --accent: #bd2a1f;       /* vermilion darkened for AA text on white and panel */
+  --accent-ink: #ffffff;
+  --good: #14656b;         /* teal, always with an icon or word */
+  --warn-bg: #ffe2da;      /* mistake bubble */
+  --focus: #14656b;
+  --shadow: 0 1px 0 #2c133814, 0 6px 18px #2c13381f;
+  /* board, same in both themes */
+  --sq-l: #fdebd0; --sq-d: #ad5c73;
+  --sq-label-l: #8f3f58; --sq-label-d: #ffffff;
+  --mark-last: #ffb31a;    /* last move wash, use at 55% */
+  --mark-sel: #ffd166;     /* selected square: solid fill */
+  --mark-dot: #2c1338;     /* legal move: 30% dot; capture: 4px inset ring */
+  --mark-bad: #d8352a;     /* danger: 4px inset ring edged in white, plus a cross badge */
+  --arrow: #2c1338;        /* suggestion arrow: solid, 80% */
+  --arrow-bad: #d8352a;    /* threat arrow: dashed */
+  /* type */
+  --display: "Baloo 2", "Trebuchet MS", system-ui, sans-serif;
+  --body: "Mukta", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --t-hero: 700 clamp(30px, 9vw, 38px)/1.05 var(--display);
+  --t-title: 700 24px/1.1 var(--display);
+  --t-head: 600 19px/1.2 var(--display);
+  --t-say: 500 17px/1.4 var(--body);
+  --t-body: 400 16px/1.5 var(--body);
+  --t-small: 400 14px/1.4 var(--body);
+  --t-btn: 600 17px/1 var(--display);
+  --t-tab: 500 13px/1 var(--body);
+  /* shape and space */
+  --r-s: 10px; --r-m: 16px; --r-l: 24px; --r-full: 999px;
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px;
+  --tap: 48px; --tabbar: 60px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) {
+  color-scheme: dark;
+  --field: #45205a; --field-ink: #fff1d6; --bg: #1c0d25; --panel: #2b1838; --panel-2: #45205a; --bubble: #2b1838;
+  --ink: #fff1d6; --ink-2: #c9b3d3; --line: #4a3159; --act: #ffb31a; --act-ink: #2c1338;
+  --accent: #ff8a75; --accent-ink: #2c1338; --good: #6fd0cf; --warn-bg: #54202c; --focus: #6fd0cf;
+  --shadow: 0 1px 0 #0006, 0 6px 18px #0007;
+} }
+:root[data-theme=dark] {
+  color-scheme: dark;
+  --field: #45205a; --field-ink: #fff1d6; --bg: #1c0d25; --panel: #2b1838; --panel-2: #45205a; --bubble: #2b1838;
+  --ink: #fff1d6; --ink-2: #c9b3d3; --line: #4a3159; --act: #ffb31a; --act-ink: #2c1338;
+  --accent: #ff8a75; --accent-ink: #2c1338; --good: #6fd0cf; --warn-bg: #54202c; --focus: #6fd0cf;
+  --shadow: 0 1px 0 #0006, 0 6px 18px #0007;
+}
+/* piece colours */
+.w { --pf: #ffffff; --ps: #2c1338; --pd: #2c1338; }
+.b { --pf: #2c1338; --ps: #14061c; --pd: #ffd9a0; }
+/* coach mood: calm by default, .worry swaps the mouth and tilts the brows */
+.mouth-worry, .worry .mouth-happy { display: none; }
+.worry .mouth-worry { display: inline; }
+.brow path { transform-box: fill-box; transform-origin: center; }
+.worry .brow path:first-child { transform: rotate(-12deg); }
+.worry .brow path:last-child { transform: rotate(12deg); }
